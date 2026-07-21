@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.db
+
+# Node
+node_modules/
+frontend/node_modules/
+
+# Large datasets
+backend/ml_co/data/
+
+# Large ML models
+backend/ml_co/ml/*.pkl
+backend/ml_co/models/*.pkl
+backend/ml_co/*.pkl
+
+# Logs
+*.log
+
+# VS Code
+.vscode/

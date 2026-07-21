@@ -1,0 +1,1612 @@
+import React, { useState, useEffect } from "react";
+import axios from "axios";
+import { motion, AnimatePresence } from "framer-motion";
+import ParticleBackground from "./ParticleBackground";
+
+// --- Icons (Manual SVGs for compatibility) ---
+const Icons = {
+  Dashboard: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+  ),
+  Shield: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+  ),
+  Activity: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+  ),
+  Book: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+  ),
+  AlertCircle: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+  ),
+  Code: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+  ),
+  Settings: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+  ),
+  User: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+  ),
+  Zap: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+  ),
+  Chart: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+  ),
+  Analyze: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+  ),
+  FileText: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+  ),
+  AlertTriangle: (props) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+  ),
+};
+
+// --- Components ---
+const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
+  <div
+    onClick={onClick}
+    className={`flex items-center gap-4 p-3 mb-2 cursor-pointer transition-all rounded-xl animate-slide-in-3d ${active
+      ? 'bg-blue-600/20 text-blue-400 border-l-4 border-blue-500 glow-blue hologram'
+      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+      }`}
+    style={{
+      borderLeft: active ? '4px solid var(--accent-blue)' : '4px solid transparent',
+      paddingLeft: active ? '12px' : '16px',
+      transformStyle: 'preserve-3d',
+      perspective: '1000px'
+    }}
+  >
+    <div className={`${active ? 'glow-pulse animate-float' : ''}`}><Icon /></div>
+    <span className={`text-xs tracking-wide ${active ? 'font-semibold' : 'font-medium'}`}>{label}</span>
+  </div>
+);
+
+const Card = ({ title, children, className = "", glow = "" }) => (
+  <div className={`glass-card p-6 flex flex-col gap-4 animate-slide-up shimmer ${className} ${glow}`}
+    style={{
+      transformStyle: 'preserve-3d',
+      perspective: '1000px'
+    }}>
+    {title && (
+      <div className="flex justify-between items-center border-b border-white/5 pb-3 mb-2">
+        <h3 className="text-xs font-bold tracking-widest text-slate-400 uppercase animate-float">{title}</h3>
+        <div className="w-2 h-2 rounded-full bg-white/10 glow-pulse"></div>
+      </div>
+    )}
+    <div className="flex-1">{children}</div>
+  </div>
+);
+
+const ProgressBar = ({ label, value, color = "var(--accent-blue)" }) => (
+  <div className="w-full mb-4">
+    <div className="flex justify-between mb-2">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</span>
+      <span className="text-[10px] font-mono text-slate-300">{value}%</span>
+    </div>
+    <div className="bg-white/5 rounded-full h-1.5 overflow-hidden relative">
+      <div
+        style={{
+          width: `${value}%`,
+          backgroundColor: color,
+          boxShadow: `0 0 15px ${color}, inset 0 0 10px ${color}`,
+          background: `linear-gradient(90deg, ${color}, ${color}88, ${color})`
+        }}
+        className="h-full rounded-full transition-all duration-1000 ease-out shimmer"
+      ></div>
+      <div
+        className="absolute top-0 right-0 w-2 h-1.5 rounded-full glow-pulse"
+        style={{
+          backgroundColor: color,
+          boxShadow: `0 0 10px ${color}`,
+          right: `${100 - value}%`
+        }}
+      ></div>
+    </div>
+  </div>
+);
+
+// --- Main App ---
+function App() {
+  const [activeView, setActiveView] = useState('dashboard');
+  const [inputText, setInputText] = useState('');
+  const [subjectInput, setSubjectInput] = useState('');
+  const [headerInput, setHeaderInput] = useState('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [result, setResult] = useState(null);
+  const [auth, setAuth] = useState(JSON.parse(localStorage.getItem('auth')) || null);
+  const [loginForm, setLoginForm] = useState({ email: '', password: '', name: '' });
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [loginError, setLoginError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  const [stats, setStats] = useState({
+    total: 0,
+    phishing: 0,
+    legitimate: 0,
+    highRiskToday: 0,
+    lastUpdate: new Date().toLocaleTimeString()
+  });
+
+  const [systemTelemetry, setSystemTelemetry] = useState([]);
+  const [recentThreats, setRecentThreats] = useState([]);
+  const [riskDistribution, setRiskDistribution] = useState({ psychological: 45, technical: 35, behavioral: 20 });
+  const [userAwareness, setUserAwareness] = useState({
+    awareness_score: 100,
+    click_rate: "0%",
+    suspicious_links_clicked: 0,
+    behavior_profile: "Low Risk",
+    risk_status: "SAFE"
+  });
+
+  const [adminStats, setAdminStats] = useState({
+    precision: 0.96, recall: 0.94, f1_score: 0.95, accuracy: 0.97,
+    total_trained: 14250, last_retrain: '2026-03-01'
+  });
+
+  const [scanHistory, setScanHistory] = useState([]);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginError('');
+    try {
+      const endpoint = isRegistering ? 'register' : 'login';
+      const response = await axios.post(`http://127.0.0.1:5000/${endpoint}`, loginForm);
+
+      if (isRegistering) {
+        alert("Registration successful! Please login.");
+        setIsRegistering(false);
+        return;
+      }
+
+      if (response.data.status === 'success') {
+        const authData = response.data;
+        setAuth(authData);
+        localStorage.setItem('auth', JSON.stringify(authData));
+        fetchScanHistory(authData.user.id);
+        fetchStats();
+      }
+    } catch (err) {
+      setLoginError(err.response?.data?.message || 'Authentication failed');
+    }
+  };
+
+  const handleLogout = () => {
+    setAuth(null);
+    localStorage.removeItem('auth');
+    setScanHistory([]);
+  };
+
+  const fetchScanHistory = async (userId) => {
+    try {
+      const response = await axios.get(`http://127.0.0.1:5000/scans?user_id=${userId}`);
+      const formatted = response.data.map(s => ({
+        id: s.id,
+        time: s.timestamp,
+        subject: s.subject,
+        category: s.prediction.toUpperCase(),
+        confidence: Math.round(s.confidence * 100) + '%',
+        status: (s.risk_level === 'HIGH_RISK' || s.risk_level === 'SUSPICIOUS') ? 'Blocked' : 'Cleared',
+        color: (s.prediction === 'Phishing' || s.prediction === 'Suspicious') ? 'RED' : 'BLUE',
+        details: s.details ? JSON.parse(s.details) : null
+      }));
+      setScanHistory(formatted);
+    } catch (error) {
+      console.error("Failed to fetch history:", error);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const response = await axios.get('http://127.0.0.1:5000/api/dashboard-stats');
+      setStats({
+        total: response.data.total_analyzed,
+        phishing: response.data.phishing_detected,
+        legitimate: response.data.legitimate_verified,
+        highRiskToday: response.data.high_risk_today,
+        trend: response.data.trend,
+        lastUpdate: response.data.last_update_time
+      });
+    } catch (error) {
+      console.error("Failed to fetch stats:", error);
+    }
+  };
+
+  const fetchRecentLogs = async () => {
+    try {
+      const response = await axios.get('http://127.0.0.1:5000/api/system-logs');
+      setSystemTelemetry(response.data);
+    } catch (error) {
+      console.error("Failed to fetch system logs:", error);
+    }
+  };
+
+  const fetchRecentThreats = async () => {
+    try {
+      // Fetch specifically for the dashboard table
+      const response = await axios.get('http://127.0.0.1:5000/scans?limit=5');
+      const formatted = response.data.map(s => {
+        let details = {};
+        try { details = JSON.parse(s.details); } catch (e) { }
+        return {
+          type: s.content_type || 'EMAIL',
+          risk_score: details.risk_score || (s.prediction === 'Phishing' ? 85 : 12),
+          attack_pattern: details.attack_pattern || 'Standard',
+          time: s.timestamp.split(' ')[1] || 'Today',
+          status: s.prediction === 'Phishing' ? 'BLOCKED' : 'CLEARED'
+        };
+      });
+      setRecentThreats(formatted);
+    } catch (error) {
+      console.error("Failed to fetch recent threats:", error);
+    }
+  };
+
+  const fetchAdminStats = async () => {
+    try {
+      const response = await axios.get('http://127.0.0.1:5000/api/admin/model-stats');
+      setAdminStats(response.data);
+    } catch (error) {
+      console.error("Failed to fetch admin stats:", error);
+    }
+  };
+
+  const fetchRiskDistribution = async () => {
+    try {
+      const response = await axios.get('http://127.0.0.1:5000/api/risk-distribution');
+      setRiskDistribution(response.data);
+    } catch (error) {
+      console.error("Failed to fetch risk distribution:", error);
+    }
+  };
+
+  // Trigger specific refreshes when views change
+  useEffect(() => {
+    if (activeView === 'Reports' && auth?.user?.id) {
+      fetchScanHistory(auth.user.id);
+    }
+    if (activeView === 'dashboard') {
+      fetchStats();
+      fetchRecentThreats();
+    }
+  }, [activeView, auth?.user?.id]);
+
+  const fetchUserAwareness = async (userId) => {
+    try {
+      const response = await axios.get(`http://127.0.0.1:5000/api/user-awareness/${userId}`);
+      setUserAwareness(response.data);
+    } catch (error) {
+      console.error("Failed to fetch user awareness:", error);
+    }
+  };
+
+  // Effect to fetch history if already logged in
+  useEffect(() => {
+    fetchStats();
+    fetchRecentLogs();
+    fetchRecentThreats();
+    fetchRiskDistribution();
+    fetchAdminStats();
+    if (auth?.user?.id) {
+      fetchScanHistory(auth.user.id);
+      fetchUserAwareness(auth.user.id);
+    }
+  }, [auth?.user?.id]);
+
+  const handleAnalyze = async (type = 'EMAIL') => {
+    if (!inputText.trim() && type !== 'FILE') return;
+    setIsAnalyzing(true);
+    setResult(null);
+
+    try {
+      const payload = {
+        type: type.toLowerCase(),
+        subject: subjectInput,
+        content: inputText,
+        user_id: auth?.user?.id
+      };
+      // Call the specialized MCA endpoint
+      const response = await axios.post('http://127.0.0.1:5000/analyze', payload);
+      setResult(response.data);
+
+      // Force a re-fetch of all state
+      setTimeout(() => {
+        fetchStats();
+        fetchRecentThreats();
+        if (auth?.user?.id) fetchScanHistory(auth.user.id);
+      }, 1000); // Increased timeout for SQLite disk sync
+
+    } catch (error) {
+      console.error("Analysis failed:", error);
+      alert("Error connecting to backend server.");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleExtractLinks = async () => {
+    try {
+      const response = await axios.post('http://127.0.0.1:5000/extract-links', { content: inputText });
+      alert("Extracted Links:\n" + (response.data.links.join('\n') || "No links found"));
+    } catch (error) { alert("Extraction failed"); }
+  };
+
+  const handleCheckHeader = async () => {
+    try {
+      const response = await axios.post('http://127.0.0.1:5000/check-header', { header: headerInput });
+      const { spf, dkim, suspicious_domain } = response.data;
+      alert(`Header Status:\nSPF: ${spf}\nDKIM: ${dkim}\nSuspicious Domain: ${suspicious_domain}`);
+    } catch (error) { alert("Header check failed"); }
+  };
+
+  if (!auth) {
+    return (
+      <div className="min-h-screen w-full flex flex-col items-center justify-center relative overflow-hidden bg-[#020617]" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: '#020617' }}>
+        <ParticleBackground />
+
+        {/* Header Section */}
+        <div className="text-center mb-8 z-10" style={{ textAlign: 'center', marginBottom: '2rem' }}>
+          <div
+            className="inline-flex items-center justify-center rounded-full border-2 border-blue-500/30 mb-6"
+            style={{ width: '80px', height: '80px', margin: '0 auto 1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', border: '2px solid rgba(59, 130, 246, 0.3)', boxShadow: '0 0 20px rgba(59, 130, 246, 0.2)' }}
+          >
+            <svg
+              style={{ width: '32px', height: '32px', color: '#3b82f6' }}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <h1 className="text-4xl font-black tracking-tighter text-white mb-2 uppercase" style={{ fontSize: '2.5rem', fontWeight: '900', letterSpacing: '-0.05em', color: '#fff', marginBottom: '0.5rem' }}>
+            PSY<span style={{ color: '#3b82f6' }}>SHIELD</span>
+          </h1>
+          <p className="text-[10px] font-bold text-slate-500 tracking-[0.4em] uppercase" style={{ fontSize: '10px', color: '#64748b', letterSpacing: '0.4em', fontWeight: '700' }}>
+            INTELLIGENT PSYCHOLOGY-DRIVEN DETECTION
+          </p>
+        </div>
+
+        {/* Form Card */}
+        <div className="w-full max-w-[420px] z-10 p-1" style={{ width: '100%', maxWidth: '420px' }}>
+          <form onSubmit={handleLogin} className="glass-card p-10 border-white/5 space-y-6" style={{ padding: '2.5rem', backgroundColor: 'rgba(15, 23, 42, 0.6)', borderRadius: '20px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
+
+            {isRegistering && (
+              <div className="space-y-2" style={{ marginBottom: '1.5rem' }}>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1" style={{ fontSize: '10px', color: '#94a3b8', letterSpacing: '0.1em', fontWeight: '700', marginBottom: '0.5rem', display: 'block' }}>FULL NAME</label>
+                <input
+                  type="text"
+                  placeholder="John Doe"
+                  className="w-full bg-[#0f172a]/50 border border-white/10 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-all font-mono"
+                  style={{ width: '100%', backgroundColor: 'rgba(15, 23, 42, 0.5)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', padding: '0.75rem 1rem', color: '#fff', fontSize: '14px' }}
+                  value={loginForm.name}
+                  onChange={e => setLoginForm({ ...loginForm, name: e.target.value })}
+                  required={isRegistering}
+                />
+              </div>
+            )}
+
+            <div className="space-y-2" style={{ marginBottom: '1.5rem' }}>
+              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1" style={{ fontSize: '10px', color: '#94a3b8', letterSpacing: '0.1em', fontWeight: '700', marginBottom: '0.5rem', display: 'block' }}>EMAIL ADDRESS</label>
+              <input
+                type="email"
+                placeholder="operator@phishintel.io"
+                className="w-full bg-[#0f172a]/50 border border-white/10 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-all font-mono"
+                style={{ width: '100%', backgroundColor: 'rgba(15, 23, 42, 0.5)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', padding: '0.75rem 1rem', color: '#fff', fontSize: '14px' }}
+                value={loginForm.email}
+                onChange={e => setLoginForm({ ...loginForm, email: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="space-y-2" style={{ marginBottom: '2rem', position: 'relative' }}>
+              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1" style={{ fontSize: '10px', color: '#94a3b8', letterSpacing: '0.1em', fontWeight: '700', marginBottom: '0.5rem', display: 'block' }}>PASSWORD</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="••••••••••••"
+                  className="w-full bg-[#0f172a]/50 border border-white/10 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-all font-mono"
+                  style={{ width: '100%', backgroundColor: 'rgba(15, 23, 42, 0.5)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', padding: '0.75rem 1rem', paddingRight: '3rem', color: '#fff', fontSize: '14px' }}
+                  value={loginForm.password}
+                  onChange={e => setLoginForm({ ...loginForm, password: e.target.value })}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}
+                >
+                  <svg style={{ width: '18px', height: '18px' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {loginError && <p style={{ color: '#ef4444', textAlign: 'center', fontSize: '11px', fontWeight: '700', marginBottom: '1rem' }}>{loginError}</p>}
+
+            <button
+              type="submit"
+              className="w-full py-4 bg-[#e2e8f0] hover:bg-white rounded-lg text-[#0f172a] text-[12px] font-bold uppercase tracking-widest transition-all"
+              style={{ width: '100%', padding: '1.2rem', backgroundColor: '#e2e8f0', color: '#0f172a', border: 'none', borderRadius: '8px', fontSize: '12px', fontWeight: '700', letterSpacing: '0.15em', cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+            >
+              {isRegistering ? "CREATE ACCOUNT" : "AUTHENTICATE SESSION"}
+            </button>
+
+            <div style={{ textAlign: 'center', marginTop: '1rem' }}>
+              <button
+                type="button"
+                onClick={() => setIsRegistering(!isRegistering)}
+                style={{ background: 'none', border: 'none', color: '#3b82f6', fontSize: '11px', fontWeight: '700', cursor: 'pointer', textDecoration: 'underline' }}
+              >
+                {isRegistering ? "ALREADY HAVE AN ACCOUNT? LOGIN" : "NEED AN ACCOUNT? REGISTER"}
+              </button>
+            </div>
+
+            {/* Demo Credentials Section */}
+            <div style={{ marginTop: '2.5rem' }}>
+              <p className="text-[10px] font-bold text-slate-500 text-center uppercase tracking-widest mb-4" style={{ textAlign: 'center', color: '#475569', fontSize: '10px', fontWeight: '700', letterSpacing: '0.1em', marginBottom: '1rem' }}>DEMO CREDENTIALS</p>
+
+              <div style={{ backgroundColor: 'rgba(15, 23, 42, 0.4)', padding: '0.75rem 1rem', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', border: '1px solid rgba(255,255,255,0.02)' }}>
+                <span style={{ fontSize: '11px', color: '#64748b', fontWeight: '600' }}>Admin</span>
+                <span style={{ fontSize: '11px', color: '#94a3b8', fontFamily: 'monospace' }}>admin@phishintel.io / admin123</span>
+              </div>
+
+              <div style={{ backgroundColor: 'rgba(15, 23, 42, 0.4)', padding: '0.75rem 1rem', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid rgba(255,255,255,0.02)' }}>
+                <span style={{ fontSize: '11px', color: '#64748b', fontWeight: '600' }}>Operator</span>
+                <span style={{ fontSize: '11px', color: '#94a3b8', fontFamily: 'monospace' }}>op@phishintel.io / operator123</span>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        {/* Footer */}
+        <div style={{ position: 'absolute', bottom: '2rem', textAlign: 'center', width: '100%', zIndex: 10 }}>
+          <p style={{ color: '#334155', fontSize: '11px', fontWeight: '600', letterSpacing: '0.05em' }}>
+            © 2026 PsyShield AI — Research Grade Portal v3.0
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const renderContent = () => {
+    switch (activeView) {
+      case "dashboard":
+        return <DashboardView stats={stats} recentLogs={recentThreats} riskDistribution={riskDistribution} />;
+      case "analyze-threat":
+        return <AnalyzeView
+          inputText={inputText}
+          setInputText={setInputText}
+          subjectInput={subjectInput}
+          setSubjectInput={setSubjectInput}
+          headerInput={headerInput}
+          setHeaderInput={setHeaderInput}
+          handleAnalyze={handleAnalyze}
+          handleExtractLinks={handleExtractLinks}
+          handleCheckHeader={handleCheckHeader}
+          isAnalyzing={isAnalyzing}
+          result={result}
+        />;
+      case "Threat Overview":
+        return <OverviewView stats={stats} />;
+      case "User Awareness":
+        return <UserAwarenessView userAwareness={userAwareness} />;
+      case "Risk Analytics":
+        return <AnalyticsView stats={stats} riskDistribution={riskDistribution} />;
+      case "Model Insights":
+        return <ModelInsightsView result={result} />;
+      case "Reports":
+        return <ReportsView scanHistory={scanHistory} setResult={setResult} setActiveView={setActiveView} />;
+      case "Admin Panel":
+        return <AdminView adminStats={adminStats} recentLogs={systemTelemetry} />;
+      default:
+        return <div className="p-10">Module under development...</div>;
+    }
+  };
+
+  return (
+    <div className="flex flex-row h-screen w-full overflow-hidden relative">
+      <ParticleBackground />
+      {/* Sidebar */}
+      <div
+        className="flex-shrink-0 flex flex-col"
+        style={{
+          width: 'var(--sidebar-width)',
+          borderRight: '1px solid var(--card-border)',
+          background: 'var(--bg-secondary)',
+          padding: '1.5rem'
+        }}
+      >
+        <div className="flex items-center gap-2 mb-8 animate-float" style={{ color: 'var(--accent-blue)' }}>
+          <div className="animate-rotate-3d">
+            <Icons.Shield />
+          </div>
+          <h2 style={{ fontSize: '1.2rem', fontWeight: '800', tracking: 'tight', color: '#fff', textShadow: '0 0 20px rgba(59, 130, 246, 0.5)' }}>PSYSHIELD</h2>
+        </div>
+
+        <div className="flex-1 space-y-3 mt-6">
+          {[
+            { id: 'dashboard', label: 'DASHBOARD', icon: Icons.Dashboard },
+            { id: 'analyze-threat', label: 'ANALYZE THREAT', icon: Icons.Shield },
+            { id: 'Risk Analytics', label: 'RISK ANALYTICS', icon: Icons.Activity },
+            { id: 'Reports', label: 'REPORTS', icon: Icons.Book },
+            { id: 'User Awareness', label: 'USER AWARENESS', icon: Icons.AlertCircle },
+            { id: 'Model Insights', label: 'MODEL INSIGHTS', icon: Icons.Code, role: 'admin' },
+            { id: 'Admin Panel', label: 'ADMIN PANEL', icon: Icons.Settings, role: 'admin' }
+          ].filter(item => !item.role || (auth && auth.user.role === item.role)).map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveView(item.id)}
+              className={`w-full flex items-center gap-4 px-6 py-4 rounded-full transition-all duration-300 group shadow-md
+                ${activeView === item.id
+                  ? 'bg-white text-blue-900 border-2 border-blue-500/20'
+                  : 'bg-white/90 text-slate-600 hover:bg-white hover:scale-[1.02]'}`}
+              style={{
+                perspective: '1000px',
+                transformStyle: 'preserve-3d'
+              }}
+            >
+              <item.icon className={`w-5 h-5 transition-transform group-hover:scale-110 ${activeView === item.id ? 'text-blue-500' : 'text-slate-400'}`} />
+              <span className="text-[12px] font-black tracking-tighter">{item.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Large Legacy Logout Terminal */}
+        <div className="mt-auto pt-8 border-t border-white/5 space-y-4">
+          <div className="flex items-center gap-4 p-5 glass-card border-blue-500/10 bg-slate-900/40 rounded-3xl">
+            <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-xl font-black text-white shadow-inner animate-float">
+              {auth?.user?.name?.charAt(0) || 'S'}
+            </div>
+            <div className="flex-1 overflow-hidden">
+              <p className="text-[13px] font-black text-white truncate uppercase tracking-tighter">{auth?.user?.name || 'SYSTEM ADMINISTRATOR'}</p>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{auth?.user?.role || 'ADMIN'} ACCESS</p>
+            </div>
+          </div>
+
+          <button
+            onClick={handleLogout}
+            className="w-full h-32 flex flex-col items-center justify-center gap-2 bg-[#ef4444]/10 hover:bg-[#ef4444]/20 text-[#ef4444] rounded-[2.5rem] transition-all duration-500 border-2 border-[#ef4444]/30 group overflow-hidden relative"
+            style={{ boxShadow: '0 0 40px rgba(239, 68, 68, 0.1)' }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-t from-red-600/10 to-transparent"></div>
+            <svg className="w-16 h-16 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <div className="text-center">
+              <p className="text-[12px] font-black uppercase tracking-[0.2em] mb-0.5">LOGOUT</p>
+              <p className="text-[14px] font-black uppercase tracking-[0.3em]">TERMINAL</p>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col overflow-y-auto">
+        {/* Top Header */}
+        <header style={{
+          padding: '1rem 2rem',
+          background: 'linear-gradient(135deg, rgba(2, 6, 23, 0.95), rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.85))',
+          borderBottom: '1px solid var(--card-border)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          backdropFilter: 'blur(20px)',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+          position: 'relative',
+          overflow: 'hidden'
+        }}>
+          <div className="shimmer" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}></div>
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <h1 style={{ fontSize: '1.2rem', fontWeight: '700', letterSpacing: '0.1em', textShadow: '0 0 10px rgba(59, 130, 246, 0.3)' }}>PSYSHIELD INTELLIGENCE SYSTEM</h1>
+            <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Research-Grade Psychology-Driven Detection Platform</p>
+          </div>
+          <div className="flex gap-4 items-center" style={{ position: 'relative', zIndex: 1 }}>
+            <span className="flex items-center gap-1 hologram" style={{ fontSize: '0.75rem', color: '#22c55e' }}>
+              <span className="glow-pulse" style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#22c55e', boxShadow: '0 0 10px #22c55e' }}></span>
+              All Systems Active
+            </span>
+            <div style={{ width: '1px', height: '20px', background: 'var(--card-border)' }}></div>
+            <div className="animate-float">
+              <Icons.User />
+            </div>
+          </div>
+        </header>
+
+        {/* View Area */}
+        <main className="flex-1 p-6 overflow-y-auto relative">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeView}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+              className="h-full"
+            >
+              {renderContent()}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+// --- Views ---
+
+// --- Views ---
+
+const DashboardView = ({ stats, recentLogs, riskDistribution }) => (
+  <div className="flex flex-col gap-8 animate-slide-up">
+    {/* 1. System Status Card & 2. Threat Summary Cards Layer */}
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 2fr', gap: '2rem' }}>
+      <Card title="System Status Core" className="hologram border-blue-500/20">
+        <div className="flex flex-col gap-4 h-full">
+          <div className="flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/5 animate-float" style={{ animationDelay: '0s' }}>
+            <div>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Global Status</p>
+              <p className="text-sm font-black text-green-500 uppercase tracking-tight">Active [PORT 5000]</p>
+            </div>
+            <div className="w-3 h-3 rounded-full bg-green-500 shadow-[0_0_10px_#22c55e] animate-pulse"></div>
+          </div>
+          <div className="flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/5 animate-float" style={{ animationDelay: '0.1s' }}>
+            <div>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Database Sync</p>
+              <p className="text-sm font-black text-blue-500 uppercase tracking-tight">PERSISTENT [phishnet.db]</p>
+            </div>
+            <Icons.Database className="text-blue-500" />
+          </div>
+          <div className="flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/5 animate-float" style={{ animationDelay: '0.2s' }}>
+            <div>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Model Status</p>
+              <p className="text-sm font-black text-blue-500 uppercase tracking-tight">Running Inference</p>
+            </div>
+            <Icons.Zap className="animate-pulse" />
+          </div>
+          <div className="flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/5 animate-float" style={{ animationDelay: '0.4s' }}>
+            <div>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Last Update</p>
+              <p className="text-sm font-black text-slate-300 uppercase tracking-tight">Today, {stats.lastUpdate}</p>
+            </div>
+            <Icons.Chart className="text-blue-500" />
+          </div>
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-2 gap-4">
+        <Card className="flex flex-col justify-center hologram border-blue-500/10">
+          <span className="text-[10px] font-bold text-slate-500 tracking-widest uppercase mb-1">Total Analyzed</span>
+          <span className="text-4xl font-black text-white animate-pulse">{(stats.total || 0).toLocaleString()}</span>
+        </Card>
+        <Card className="flex flex-col justify-center glow-red hologram border-red-500/10">
+          <span className="text-[10px] font-bold text-slate-500 tracking-widest uppercase mb-1">Phishing Detected</span>
+          <span className="text-4xl font-black text-red-500 animate-pulse">{(stats.phishing || 0).toLocaleString()}</span>
+        </Card>
+        <Card className="flex flex-col justify-center glow-blue hologram border-blue-500/10">
+          <span className="text-[10px] font-bold text-slate-500 tracking-widest uppercase mb-1">Legitimate Verified</span>
+          <span className="text-4xl font-black text-blue-500 animate-pulse">{(stats.legitimate || 0).toLocaleString()}</span>
+        </Card>
+        <Card className="flex flex-col justify-center border-amber-500/30 hologram">
+          <span className="text-[10px] font-bold text-slate-500 tracking-widest uppercase mb-1">High Risk Today</span>
+          <span className="text-4xl font-black text-amber-500 animate-pulse">{(stats.highRiskToday || 0).toLocaleString()}</span>
+        </Card>
+      </div>
+    </div>
+
+    {/* 3. Threat Trend Graph & 4. Risk Distribution Matrix */}
+    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '2rem' }}>
+      <Card title="Threat Trend Trajectory">
+        <div className="flex gap-2 mb-4">
+          {["Email", "SMS", "URL", "Upload"].map(f => (
+            <button key={f} className="px-3 py-1 rounded border border-white/10 text-[9px] font-bold uppercase tracking-widest text-slate-400 hover:bg-white/5">{f}</button>
+          ))}
+        </div>
+        <div className="h-[200px] flex items-end">
+          {/* Dynamic Line Graph from Backend */}
+          <svg viewBox="0 0 500 150" className="w-full h-full overflow-visible drop-shadow-[0_0_10px_rgba(239,68,68,0.4)]">
+            <path
+              d={`M ${(stats.trend || [0, 0, 0, 0, 0, 0, 0]).map((v, i) => `${i * 80},${140 - v}`).join(' L ')}`}
+              fill="none"
+              stroke="var(--accent-red)"
+              strokeWidth="3"
+            />
+            <defs>
+              <linearGradient id="redGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--accent-red)" stopOpacity="1" />
+                <stop offset="100%" stopColor="var(--accent-red)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div className="flex justify-between mt-2 text-[8px] font-mono text-slate-600 uppercase">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+        </div>
+      </Card>
+
+      <Card title="Risk Distribution Vector">
+        <div className="space-y-6 pt-4">
+          <ProgressBar label="Psychological" value={riskDistribution.psychological} color="var(--accent-red)" />
+          <ProgressBar label="Technical Engine" value={riskDistribution.technical} color="var(--accent-blue)" />
+          <ProgressBar label="Behavioral Graph" value={riskDistribution.behavioral} color="var(--accent-gold)" />
+        </div>
+      </Card>
+    </div>
+
+    {/* 5. Recent Threats Table */}
+    <Card title="Recent Threat Logs" className="p-0 overflow-hidden border-white/5">
+      <table className="w-full text-left border-collapse">
+        <thead>
+          <tr className="bg-white/[0.02] border-b border-white/5">
+            <th className="p-4 text-[9px] font-black text-slate-500 uppercase tracking-widest">Type</th>
+            <th className="p-4 text-[9px] font-black text-slate-500 uppercase tracking-widest">Risk Score</th>
+            <th className="p-4 text-[9px] font-black text-slate-500 uppercase tracking-widest">Attack Pattern</th>
+            <th className="p-4 text-[9px] font-black text-slate-500 uppercase tracking-widest">Time</th>
+            <th className="p-4 text-[9px] font-black text-slate-500 uppercase tracking-widest text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/5">
+          {recentLogs.map((log, i) => (
+            <tr key={i} className="hover:bg-white/[0.01] transition-colors">
+              <td className="p-4 text-[10px] font-black text-slate-300">{log.type}</td>
+              <td className={`p-4 text-[12px] font-mono font-bold ${log.risk_score > 70 ? 'text-red-500' : 'text-blue-500'}`}>{log.risk_score}</td>
+              <td className="p-4 text-[11px] font-medium text-slate-400 truncate max-w-[200px]">{log.attack_pattern}</td>
+              <td className="p-4 text-[10px] font-mono text-slate-500">{log.time}</td>
+              <td className="p-4 text-right">
+                <span className={`text-[9px] font-black px-2 py-0.5 rounded border border-current ${log.status === 'BLOCKED' ? 'text-red-500 border-red-500/20 bg-red-500/10' : 'text-green-500 border-green-500/20 bg-green-500/10'}`}>
+                  {log.status}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  </div>
+);
+
+
+const AnalyzeView = ({
+  inputText, setInputText,
+  subjectInput, setSubjectInput,
+  headerInput, setHeaderInput,
+  handleAnalyze, handleExtractLinks, handleCheckHeader,
+  isAnalyzing, result
+}) => {
+  const [activeVector, setActiveVector] = useState('EMAIL');
+  const isPhishing = result?.prediction === "Phishing";
+  const isSuspicious = result?.prediction === "Suspicious";
+  const confidence = result ? (result.confidence * 100).toFixed(1) : "--";
+  const riskScore = result ? result.risk_score : 0;
+
+  const vectors = [
+    { id: 'EMAIL', label: 'Email', icon: <Icons.FileText size={14} /> },
+    { id: 'URL', label: 'URL', icon: <Icons.Zap size={14} /> },
+    { id: 'SMS', label: 'SMS', icon: <Icons.AlertTriangle size={14} /> },
+    { id: 'FILE', label: 'File Upload', icon: <Icons.Zap size={14} /> },
+  ];
+
+  const handleVectorChange = (id) => {
+    setActiveVector(id);
+    setInputText('');
+    setSubjectInput('');
+    setHeaderInput('');
+    setResult(null);
+  };
+
+  return (
+    <div className="flex flex-col gap-8 animate-slide-up">
+      {/* Input Section */}
+      <Card title={`Threat Laboratory (${activeVector})`}>
+        <div className="flex gap-3 mb-4">
+          {vectors.map(vector => (
+            <button
+              key={vector.id}
+              onClick={() => handleVectorChange(vector.id)}
+              className={`glass-card flex-1 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 border ${activeVector === vector.id ? 'border-blue-500 bg-blue-500/10 text-white' : 'border-white/5 text-slate-500 hover:bg-white/5'}`}
+            >
+              {vector.icon}
+              {vector.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 mb-4">
+          {activeVector === 'FILE' ? (
+            <label className="w-full flex flex-col items-center justify-center bg-black/40 border-2 border-dashed border-white/10 rounded-2xl p-10 cursor-pointer hover:border-blue-500/50 transition-all group">
+              <Icons.Zap size={32} className="text-slate-500 group-hover:text-blue-500 mb-4" />
+              <p className="text-sm font-bold text-slate-400 group-hover:text-blue-400 uppercase tracking-tight">DROP SUSPICIOUS FILE TO SANDBOX</p>
+              <p className="text-[10px] font-bold text-slate-600 mt-2 mb-4 uppercase tracking-[0.2em]">DETECTION FOR .EXE, .ZIP, .DOCM</p>
+              <input type="file" className="hidden" onChange={(e) => setInputText(e.target.files[0]?.name || '')} />
+              {inputText && (
+                <div className="bg-blue-500/10 border border-blue-500/20 px-4 py-2 rounded-full flex items-center gap-2 animate-bounce-subtle">
+                  <Icons.FileText size={12} className="text-blue-500" />
+                  <span className="text-xs font-mono text-blue-500 font-bold uppercase">{inputText}</span>
+                </div>
+              )}
+            </label>
+          ) : (
+            <div className="space-y-4">
+              {activeVector === 'EMAIL' && (
+                <div className="grid grid-cols-2 gap-4">
+                  <input
+                    type="text"
+                    placeholder="Subject Line..."
+                    value={subjectInput}
+                    onChange={(e) => setSubjectInput(e.target.value)}
+                    className="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-sm text-slate-200 outline-none focus:border-blue-500/50 font-mono"
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Email Header Data..."
+                      value={headerInput}
+                      onChange={(e) => setHeaderInput(e.target.value)}
+                      className="flex-1 bg-black/40 border border-white/5 rounded-xl p-4 text-sm text-slate-200 outline-none focus:border-blue-500/50 font-mono"
+                    />
+                    <button onClick={handleCheckHeader} className="px-4 bg-blue-500/20 border border-blue-500/30 text-[9px] font-bold rounded-xl text-blue-400 hover:bg-blue-500/30">CHECK HEADER</button>
+                  </div>
+                </div>
+              )}
+              <div className="relative">
+                <textarea
+                  placeholder={activeVector === 'URL' ? "Paste suspicious URL here..." : "Paste message content here..."}
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  className="w-full bg-black/40 border border-white/5 rounded-2xl p-6 text-sm text-slate-200 resize-none outline-none focus:border-blue-500/50 transition-all font-mono min-h-[150px]"
+                />
+                <button
+                  onClick={handleExtractLinks}
+                  className="absolute bottom-4 right-4 px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-[9px] font-bold text-slate-400 hover:text-white hover:bg-white/10 transition-all"
+                >
+                  EXTRACT LINKS
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="flex gap-4">
+          <button className="flex-1 py-3 rounded-xl border border-white/10 text-[10px] font-black uppercase tracking-widest hover:bg-white/5" onClick={() => { setInputText(''); setSubjectInput(''); setHeaderInput(''); }}>Reset Sensor</button>
+          <button
+            onClick={() => handleAnalyze(activeVector)}
+            disabled={isAnalyzing || (!inputText.trim() && activeVector !== 'FILE')}
+            className={`flex-[3] py-4 rounded-xl font-black tracking-[0.2em] uppercase text-sm transition-all flex items-center justify-center gap-3 shadow-[0_0_30px_rgba(59,130,246,0.3)] ${isAnalyzing || (!inputText.trim() && activeVector !== 'FILE') ? 'bg-slate-800 text-slate-500 border border-white/5' : 'bg-gradient-to-r from-blue-600 to-cyan-500 hover:scale-[1.02] text-white brightness-125'}`}
+          >
+            {isAnalyzing ? "SCANNING CORE..." : `EXECUTE ${activeVector} INTELLIGENCE SCAN`}
+          </button>
+        </div>
+      </Card>
+
+      {/* Output Section */}
+      {result ? (
+        <div className="grid grid-cols-2 gap-8">
+          <div className="flex flex-col gap-8">
+            <Card title="Threat Classification Results" className={isPhishing ? "glow-red" : isSuspicious ? "glow-amber" : "glow-blue"}>
+              <div className="space-y-8 py-2">
+                <div className="text-center border-b border-white/5 pb-6">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em] block mb-2">Final System Verdict</span>
+                  <p className={`text-4xl font-black tracking-tight ${isPhishing ? 'text-red-500' : isSuspicious ? 'text-amber-500' : 'text-green-500'}`}>
+                    {result.verdict || result.prediction.toUpperCase()}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-8 px-2">
+                  <div className="space-y-1">
+                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Risk Intensity</span>
+                    <span className={`text-xl font-bold font-mono ${isPhishing ? 'text-red-400' : 'text-blue-400'}`}>{riskScore}%</span>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Core Confidence</span>
+                    <span className="text-xl font-bold font-mono text-white">{confidence}%</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2 px-2">
+                  <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Detected Attack Pattern</span>
+                  <div className="p-3 bg-white/5 border border-white/10 rounded-xl">
+                    <span className="text-sm font-bold text-blue-400 font-mono italic">"{result.attack_pattern}"</span>
+                  </div>
+                </div>
+
+                <div className={`p-4 rounded-xl text-center shadow-inner ${isPhishing ? 'bg-red-500/10 border border-red-500/20' : isSuspicious ? 'bg-amber-500/10 border border-amber-500/20' : 'bg-green-500/10 border border-green-500/20'}`}>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">AI Mitigation Strategy</span>
+                  <span className={`text-lg font-black uppercase tracking-tight ${isPhishing ? 'text-red-500' : isSuspicious ? 'text-amber-500' : 'text-green-500'}`}>
+                    {isPhishing ? 'IMMEDIATE QUARANTINE' : isSuspicious ? 'SECURITY AUDIT REQUIRED' : 'LEGITIMATE - SAFE TO PROCEED'}
+                  </span>
+                </div>
+              </div>
+            </Card>
+
+            <Card title="Explainable AI Breakdown">
+              <span className="text-[9px] font-bold text-slate-400 tracking-widest uppercase block mb-6">Hybrid Feature Contribution</span>
+              <div className="space-y-6">
+                {[
+                  { l: 'Psychological Matrix', v: result.scores?.psychological || 0, c: 'text-red-500' },
+                  { l: 'Technical Indicators', v: result.scores?.technical_url || 0, c: 'text-blue-500' },
+                  { l: 'Behavioral Patterns', v: result.scores?.ml_probability || 0, c: 'text-amber-500' }
+                ].map(item => (
+                  <div key={item.l} className="space-y-2">
+                    <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider">
+                      <span className="text-slate-500">{item.l}</span>
+                      <span className={item.c}>{(item.v * 100).toFixed(0)}%</span>
+                    </div>
+                    <div className="h-2 bg-white/5 rounded-full overflow-hidden">
+                      <div className={`h-full transition-all duration-1000 ${item.c.replace('text', 'bg')}`} style={{ width: `${item.v * 100}%` }}></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+
+          <div className="flex flex-col gap-8">
+            <Card title={isPhishing || isSuspicious ? "Attacker Persona Profile" : "Communication Baseline Profile"} className="glow-blue">
+              <div className="flex items-center gap-4 mb-6">
+                <div className={`p-4 bg-white/5 border border-white/10 rounded-2xl ${!isPhishing && !isSuspicious ? 'text-green-400' : 'text-blue-400'}`}>
+                  {isPhishing || isSuspicious ? <Icons.Zap size={24} /> : <Icons.Shield size={24} />}
+                </div>
+                <div>
+                  <h3 className="text-xl font-black text-white uppercase tracking-tight leading-none mb-1">
+                    {result.persona_profile?.name || (isPhishing || isSuspicious ? "Standard Operative" : "Trusted Communicator")}
+                  </h3>
+                  <span className="text-[9px] font-bold text-slate-500 uppercase tracking-[0.2em]">
+                    {isPhishing || isSuspicious ? (result.persona_profile?.threat_actor_type || "Behavioral Signal") : "Verified Sender Profile"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] block">
+                  {isPhishing || isSuspicious ? "Core Behavioral Tactics" : "Communication Characteristics"}
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {(result.persona_profile?.tactics || (isPhishing || isSuspicious ? ["Linguistic Pattern Matching"] : ["Standard Protocol"])).map((tactic, idx) => (
+                    <span key={idx} className={`px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-[10px] font-mono font-bold uppercase ${!isPhishing && !isSuspicious ? 'text-green-400' : 'text-blue-400'}`}>
+                      {tactic}
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-4 pt-4 border-t border-white/5">
+                  <p className="text-[10px] text-slate-500 italic leading-relaxed">
+                    {isPhishing || isSuspicious
+                      ? "This persona utilizes specific psychological vulnerabilities to bypass standard security filters and manipulate user perception."
+                      : "This profile represents standard, non-malicious communication patterns with no detected psychological manipulation tactics."}
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            <Card title="Intelligence Radar" className="flex-1 flex flex-col items-center justify-center p-12">
+              <div className="relative w-full aspect-square max-w-[300px]">
+                <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-2xl">
+                  <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="0.5" />
+                  <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="0.5" />
+                  <circle cx="50" cy="50" r="15" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="0.5" />
+                  <line x1="50" y1="5" x2="50" y2="95" stroke="rgba(255,255,255,0.05)" strokeWidth="0.5" />
+                  <line x1="5" y1="50" x2="95" y2="50" stroke="rgba(255,255,255,0.05)" strokeWidth="0.5" />
+
+                  {/* Result Polygon */}
+                  <path
+                    d={`M 50 ${50 - (result.scores?.psychological || 0) * 40} L ${50 + (result.scores?.technical_url || 0) * 40} 50 L 50 ${50 + (result.scores?.ml_probability || 0) * 40} L ${50 - ((result.scores?.psychological || 0) + (result.scores?.technical_url || 0)) / 2 * 40} 50 Z`}
+                    fill={isPhishing ? "rgba(239, 68, 68, 0.2)" : isSuspicious ? "rgba(245, 158, 11, 0.2)" : "rgba(59, 130, 246, 0.2)"}
+                    stroke={isPhishing ? "#ef4444" : isSuspicious ? "#f59e0b" : "#3b82f6"}
+                    strokeWidth="2"
+                  />
+                </svg>
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[9px] font-black text-slate-500 uppercase">PSYCH</div>
+                <div className="absolute top-1/2 right-0 -translate-y-1/2 text-[9px] font-black text-slate-500 uppercase rotate-90 translate-x-4">TECH</div>
+                <div className="absolute bottom-0 left-1/2 -translate-x-1/2 text-[9px] font-black text-slate-500 uppercase">BEHAVIOR</div>
+              </div>
+            </Card>
+
+            <Card title="Decision Reasoning">
+              <div className="space-y-4">
+                <div className="text-xs text-slate-400 leading-relaxed font-mono space-y-3">
+                  <p>
+                    <span className="text-blue-400 font-bold uppercase tracking-wider block mb-1">Structural Analysis:</span>
+                    The engine detected a <span className="text-white font-bold">{result.risk_level}</span> signature.
+                    The primary tactic identified is <span className="text-blue-400 font-bold">"{result.attack_pattern}"</span>.
+                  </p>
+
+                  {result.psychological_analysis && Object.values(result.psychological_analysis).some(v => v > 0) && (
+                    <p>
+                      <span className="text-red-500 font-bold uppercase tracking-wider block mb-1">Psychological Indicators:</span>
+                      Significant linguistic markers for {Object.entries(result.psychological_analysis)
+                        .filter(([_, v]) => v > 0)
+                        .map(([k]) => k.toUpperCase())
+                        .join(', ')} were identified, suggesting an attempt to manipulate user behavior through emotional pressure.
+                    </p>
+                  )}
+
+                  {result.scores?.technical_url > 0.3 && (
+                    <p>
+                      <span className="text-amber-500 font-bold uppercase tracking-wider block mb-1">Infrastructure Risk:</span>
+                      High-risk technical indicators including suspicious URL structures or domain masking were detected with a technical score of {(result.scores.technical_url * 100).toFixed(0)}%.
+                    </p>
+                  )}
+                </div>
+
+                <div className="p-3 bg-blue-500/5 border border-blue-500/10 rounded-lg">
+                  <p className="text-[10px] text-blue-300 font-bold uppercase tracking-widest text-center">Engine Status: Reasoning Verified</p>
+                </div>
+              </div>
+            </Card>
+          </div>
+        </div>
+      ) : (
+        <div className="p-20 text-center glass-card border-dashed border-white/10 opacity-50">
+          <p className="text-slate-500 font-bold tracking-widest uppercase">Result Engine Standby. Awaiting Input...</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+
+const OverviewView = () => (
+  <div className="flex flex-col gap-8 animate-slide-up">
+    <div className="flex justify-between items-center">
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-tight text-white mb-1">SYSTEM OVERVIEW</h2>
+        <p className="text-[10px] font-bold text-slate-500 tracking-widest uppercase">Global node status & engine architecture</p>
+      </div>
+      <div className="flex gap-4">
+        <div className="glass-card px-4 py-2 border-blue-500/20">
+          <span className="text-[10px] font-bold text-blue-500 tracking-widest uppercase">UPTIME: 142D 22H</span>
+        </div>
+      </div>
+    </div>
+
+    <div className="grid grid-cols-4 gap-6">
+      {[
+        { l: 'TOTAL ANALYZED', v: '1.2M', c: 'var(--accent-blue)', s: '+12%' },
+        { l: 'THREATS NEUTRALIZED', v: '842K', c: 'var(--accent-red)', s: '+8%' },
+        { l: 'MODEL CONFIDENCE', v: '98.4%', c: 'var(--accent-blue)', s: '+0.2%' },
+        { l: 'ACTIVE NODES', v: '64/64', c: '#22c55e', s: 'STABLE' }
+      ].map(item => (
+        <Card key={item.l} className="p-4 border-none bg-white/[0.02]">
+          <span className="text-[9px] font-bold text-slate-500 tracking-widest uppercase">{item.l}</span>
+          <div className="flex items-end justify-between mt-2">
+            <span className="text-2xl font-black text-white">{item.v}</span>
+            <span className="text-[10px] font-bold mb-1" style={{ color: item.c === '#22c55e' ? '#22c55e' : item.c }}>{item.s}</span>
+          </div>
+        </Card>
+      ))}
+    </div>
+
+    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '2rem' }}>
+      <Card title="Neural Architecture Distribution">
+        <div className="h-[300px] flex items-center justify-center relative">
+          {/* Abstract Architecture Map */}
+          <svg viewBox="0 0 400 200" className="w-full h-full opacity-60">
+            <rect x="50" y="50" width="80" height="40" rx="8" fill="none" stroke="var(--accent-blue)" strokeWidth="1" strokeDasharray="4" />
+            <rect x="50" y="110" width="80" height="40" rx="8" fill="none" stroke="var(--accent-blue)" strokeWidth="1" strokeDasharray="4" />
+            <rect x="180" y="80" width="100" height="50" rx="12" fill="none" stroke="var(--accent-red)" strokeWidth="2" className="glow-pulse" />
+            <rect x="320" y="80" width="40" height="40" rx="20" fill="none" stroke="var(--accent-blue)" strokeWidth="1" />
+            <path d="M130,70 L180,105 M130,130 L180,105 M280,105 L320,100" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+          </svg>
+          <div className="absolute inset-x-8 bottom-8 grid grid-cols-3 gap-8">
+            <div className="text-center">
+              <p className="text-[9px] font-bold text-slate-500 uppercase mb-1">Feature Extraction</p>
+              <div className="h-1 bg-blue-500/20 rounded-full overflow-hidden"><div className="h-full bg-blue-500 w-[80%]"></div></div>
+            </div>
+            <div className="text-center">
+              <p className="text-[9px] font-bold text-slate-500 uppercase mb-1">XAI Inference</p>
+              <div className="h-1 bg-red-500/20 rounded-full overflow-hidden"><div className="h-full bg-red-500 w-[95%]"></div></div>
+            </div>
+            <div className="text-center">
+              <p className="text-[9px] font-bold text-slate-500 uppercase mb-1">Consensus Voting</p>
+              <div className="h-1 bg-blue-500/20 rounded-full overflow-hidden"><div className="h-full bg-blue-500 w-[60%]"></div></div>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <Card title="Top Target Entities">
+        <div className="space-y-4">
+          {[
+            { n: 'Financial Sector', p: 88, c: 'var(--accent-red)' },
+            { n: 'Gov Services', p: 64, c: 'var(--accent-red)' },
+            { n: 'Social Media', p: 42, c: 'var(--accent-blue)' },
+            { n: 'Internal HR', p: 15, c: 'var(--accent-blue)' }
+          ].map(item => (
+            <div key={item.n}>
+              <div className="flex justify-between items-center mb-1">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{item.n}</span>
+                <span className="text-[10px] font-mono text-slate-500">{item.p}%</span>
+              </div>
+              <div className="h-1 bg-white/5 rounded-full overflow-hidden">
+                <div className="h-full transition-all duration-1000" style={{ width: `${item.p}%`, backgroundColor: item.c }}></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  </div>
+);
+
+const AnalyticsView = ({ stats, riskDistribution }) => (
+  <div className="flex flex-col gap-8 animate-slide-up">
+    {/* Page Header */}
+    <div className="flex justify-between items-center">
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-tight text-white mb-1">RISK ANALYTICS</h2>
+        <p className="text-[10px] font-bold text-slate-500 tracking-widest uppercase">Statistical correlation & vector analysis</p>
+      </div>
+      <button
+        onClick={() => alert("Generating CSV Export based on session data...")}
+        className="glass-card px-4 py-2 border-white/10 text-[10px] font-bold uppercase tracking-widest hover:bg-white/5"
+      >Export Dataset</button>
+    </div>
+
+    {/* Section 1: Threats Over Time & Threat Vector Split */}
+    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '2rem' }}>
+      <Card title="Threats Over Time">
+        <div className="flex gap-4 mb-4">
+          {["Email", "URL", "SMS"].map(f => (
+            <div key={f} className="flex items-center gap-2">
+              <div className={`w-2 h-2 rounded-full ${f === 'Email' ? 'bg-red-500' : f === 'URL' ? 'bg-blue-500' : 'bg-amber-500'}`}></div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{f}</span>
+            </div>
+          ))}
+        </div>
+        <div className="h-[250px] w-full flex flex-col justify-end relative">
+          <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-20">
+            <div className="w-full h-[1px] bg-white"></div>
+            <div className="w-full h-[1px] bg-white"></div>
+            <div className="w-full h-[1px] bg-white"></div>
+            <div className="w-full h-[1px] bg-white"></div>
+          </div>
+          {/* Mock Multi-Line Graph Area */}
+          <svg viewBox="0 0 500 200" className="w-full h-full overflow-visible border-b border-l border-white/10">
+            <motion.path
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 2 }}
+              d="M0,150 L50,140 L100,160 L150,120 L200,80 L250,110 L300,70 L350,30 L400,140 L450,50 L500,40"
+              fill="none" stroke="var(--accent-red)" strokeWidth="2" strokeDasharray="4 2" />
+            <motion.path
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 2, delay: 0.5 }}
+              d="M0,180 L50,170 L100,190 L150,150 L200,110 L250,140 L300,90 L350,50 L400,160 L450,80 L500,60"
+              fill="none" stroke="var(--accent-blue)" strokeWidth="2" />
+            <motion.path
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 2, delay: 1 }}
+              d="M0,100 L50,90 L100,120 L150,80 L200,40 L250,70 L300,30 L350,10 L400,110 L450,20 L500,20"
+              fill="none" stroke="var(--accent-gold)" strokeWidth="2" />
+          </svg>
+          <div className="flex justify-between mt-4 text-[8px] font-mono text-slate-600 uppercase">
+            <span>Jan</span><span>Mar</span><span>Jun</span><span>Sep</span><span>Dec</span>
+          </div>
+        </div>
+      </Card>
+
+      <Card title="Risk Breakdown">
+        <div className="h-[200px] flex items-center justify-center">
+          <div className="relative w-40 h-40">
+            {/* Donut Chart */}
+            <svg viewBox="0 0 36 36" className="w-full h-full rotate-[-90deg]">
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--accent-red)" strokeWidth="4" strokeDasharray={`${riskDistribution.psychological}, 100`} />
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--accent-blue)" strokeWidth="4" strokeDasharray={`${riskDistribution.technical}, 100`} strokeDashoffset={`-${riskDistribution.psychological}`} />
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--accent-gold)" strokeWidth="4" strokeDasharray={`${riskDistribution.behavioral}, 100`} strokeDashoffset={`-${riskDistribution.psychological + riskDistribution.technical}`} />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center rotate-[90deg]">
+              <span className="text-2xl font-black text-white">{Math.round((stats.phishing / (stats.total || 1)) * 100)}%</span>
+              <span className="text-[8px] font-bold text-slate-500">PHISH</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col gap-2 mt-4">
+          <div className="flex justify-between items-center"><div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-red-500"></div><span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Psychology</span></div><span className="text-[9px] font-mono text-white">{riskDistribution.psychological}%</span></div>
+          <div className="flex justify-between items-center"><div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-blue-500"></div><span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Technical</span></div><span className="text-[9px] font-mono text-white">{riskDistribution.technical}%</span></div>
+          <div className="flex justify-between items-center"><div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-amber-500"></div><span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Behavioral</span></div><span className="text-[9px] font-mono text-white">{riskDistribution.behavioral}%</span></div>
+        </div>
+      </Card>
+    </div>
+
+    {/* Section 2: Triggers & Geo Map */}
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 2fr', gap: '2rem' }}>
+      <Card title="Trigger Statistics">
+        <div className="space-y-6 pt-2 h-full flex flex-col justify-center">
+          {[
+            { n: 'Urgency / Time Limits', v: 88, c: 'var(--accent-red)' },
+            { n: 'Suspicious Domain / TLD', v: 76, c: 'var(--accent-blue)' },
+            { n: 'Fear / Account Suspension', v: 64, c: 'var(--accent-red)' },
+            { n: 'Authority / CEO Spoof', v: 42, c: 'var(--accent-gold)' }
+          ].map((t, i) => (
+            <div key={i}>
+              <div className="flex justify-between text-[10px] font-bold text-slate-300 uppercase mb-2 tracking-widest">
+                <span>{t.n}</span>
+                <span className="font-mono">{t.v}%</span>
+              </div>
+              <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                <div className="h-full rounded-full transition-all" style={{ width: `${t.v}%`, backgroundColor: t.c, boxShadow: `0 0 10px ${t.c}` }}></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card title="Geographic Threat Map">
+        <div className="h-[300px] relative bg-white/[0.02] rounded-xl border border-white/5 overflow-hidden flex items-center justify-center">
+          {/* Abstract World Map Vector representation */}
+          <svg viewBox="0 0 800 400" className="w-full h-full opacity-20 fill-white drop-shadow-[0_0_8px_rgba(255,255,255,0.2)]">
+            {/* Simplified continents */}
+            <path d="M150,100 C200,80 300,120 250,200 C200,280 100,250 150,100 Z M200,50 C220,40 250,60 230,80 Z" />
+            <path d="M450,50 C600,60 700,200 550,300 C400,400 350,150 450,50 Z M650,250 C700,240 750,280 700,320 Z" />
+          </svg>
+          {/* Threat Dots with pulses */}
+          <div className="absolute top-[30%] left-[25%] w-3 h-3 bg-red-500 rounded-full animate-ping"></div>
+          <div className="absolute top-[30%] left-[25%] w-3 h-3 bg-red-500 rounded-full shadow-[0_0_15px_#ef4444]"></div>
+
+          <div className="absolute top-[45%] left-[65%] w-2 h-2 bg-red-500 rounded-full animate-ping" style={{ animationDelay: '0.5s' }}></div>
+          <div className="absolute top-[45%] left-[65%] w-2 h-2 bg-red-500 rounded-full shadow-[0_0_15px_#ef4444]"></div>
+
+          <div className="absolute top-[70%] left-[55%] w-4 h-4 bg-amber-500 rounded-full animate-ping" style={{ animationDelay: '1s' }}></div>
+          <div className="absolute top-[70%] left-[55%] w-4 h-4 bg-amber-500 rounded-full shadow-[0_0_15px_#f59e0b]"></div>
+
+          <div className="absolute top-[20%] left-[80%] w-2 h-2 bg-blue-500 rounded-full shadow-[0_0_10px_#3b82f6]"></div>
+        </div>
+        <div className="mt-4 flex gap-6 justify-center">
+          <div className="flex items-center gap-2"><div className="w-2 h-2 bg-red-500 rounded-full"></div><span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">High Volume Origin</span></div>
+          <div className="flex items-center gap-2"><div className="w-2 h-2 bg-amber-500 rounded-full"></div><span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Emerging Threat</span></div>
+        </div>
+      </Card>
+    </div>
+  </div>
+);
+
+const ReportsView = ({ scanHistory, setResult, setActiveView }) => (
+  <div className="flex flex-col gap-8 animate-slide-up">
+    <div className="flex justify-between items-center">
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-tight text-white mb-1">TACTICAL REPORTS (ACTUAL DATA)</h2>
+        <p className="text-[10px] font-bold text-slate-500 tracking-widest uppercase">Archive of analyzed entities & export logs - [SYNCED TO PORT 5000]</p>
+      </div>
+      <div className="flex gap-2">
+        <button
+          onClick={() => {
+            if (auth?.user?.id) fetchScanHistory(auth.user.id);
+          }}
+          className="glass-card px-4 py-2 border-blue-500/20 text-[10px] font-bold uppercase tracking-widest hover:bg-blue-500/10 text-blue-400"
+        >⟳ Sync Reports</button>
+        <button
+          onClick={() => alert("Generating PsyShield Security Summary PDF...")}
+          className="glass-card px-4 py-2 border-white/5 text-[10px] font-bold uppercase tracking-widest hover:bg-white/5"
+        >Generate PDF Report</button>
+        <button
+          onClick={() => {
+            setInputText('');
+            setActiveView('analyze-threat');
+          }}
+          className="bg-blue-600 px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-blue-500 transition-colors"
+        >New Intel Audit</button>
+      </div>
+    </div>
+
+    <Card className="p-0 border-white/5 overflow-hidden">
+      <table className="w-full text-left border-collapse">
+        <thead>
+          <tr className="bg-white/[0.02] border-b border-white/5">
+            <th className="p-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Timestamp</th>
+            <th className="p-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Subject Reference</th>
+            <th className="p-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Risk Category</th>
+            <th className="p-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Confidence</th>
+            <th className="p-4 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/5">
+          {scanHistory.map((report, i) => (
+            <tr key={report.id || i} className="hover:bg-white/[0.01] transition-colors group">
+              <td className="p-4 text-[10px] font-mono text-slate-500">{report.time}</td>
+              <td className="p-4 text-xs font-bold text-slate-300 truncate max-w-[300px]">{report.subject}</td>
+              <td className="p-4">
+                <span className={`text-[9px] font-black px-2 py-1 rounded tracking-widest border ${report.category === 'PHISHING' || report.category === 'SUSPICIOUS'
+                  ? 'bg-red-500/10 text-red-500 border-red-500/20'
+                  : 'bg-green-500/10 text-green-500 border-green-500/20'
+                  }`}>
+                  {report.category}
+                </span>
+              </td>
+              <td className="p-4 text-[10px] font-mono text-slate-400">{report.confidence}</td>
+              <td className="p-4 text-right">
+                <button
+                  onClick={() => {
+                    setResult(report.details);
+                    setActiveView('analyze-threat');
+                  }}
+                  className="text-[10px] font-bold text-blue-500 uppercase hover:underline"
+                >
+                  View Intel
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  </div>
+);
+
+
+const AdminView = ({ adminStats, recentLogs }) => (
+  <div className="flex flex-col gap-8 animate-slide-up">
+    <div className="flex justify-between items-center">
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-tight text-white mb-1">ADMINISTRATIVE CONSOLE</h2>
+        <p className="text-[10px] font-bold text-slate-500 tracking-widest uppercase">System permissioning & model control</p>
+      </div>
+    </div>
+
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(400px, 1fr) 1fr', gap: '2rem' }}>
+      {/* User Management */}
+      <Card title="User Management">
+        <div className="flex justify-end mb-4">
+          <button className="px-4 py-2 border border-white/10 rounded hover:bg-white/5 text-[9px] font-black text-white uppercase tracking-widest">+ Add New Operator</button>
+        </div>
+        <div className="space-y-2">
+          {[
+            { n: 'Admin_Root', r: 'Super Admin', s: 'Active', c: 'text-green-500', b: 'bg-green-500/20 border-green-500/30' },
+            { n: 'SecOps_Lead', r: 'Analyst', s: 'Active', c: 'text-green-500', b: 'bg-green-500/20 border-green-500/30' },
+            { n: 'Training_Bot', r: 'Service Account', s: 'Idle', c: 'text-slate-500', b: 'bg-slate-500/20 border-slate-500/30' }
+          ].map(u => (
+            <div key={u.n} className="flex justify-between items-center p-3 bg-white/[0.02] border border-white/5 rounded-xl hover:border-white/20 transition-all">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center border border-white/10 text-xs font-black shadow-inner">
+                  {u.n[0]}
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold text-white mb-0.5">{u.n}</p>
+                  <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">{u.r}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-6">
+                <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest border ${u.c} ${u.b}`}>{u.s}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* Model Control */}
+      <Card title="Model Operations Hub">
+        <div className="flex flex-col gap-4 h-full">
+          <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 text-center mb-2">
+            <span className="text-[10px] font-bold text-amber-500 uppercase tracking-widest block mb-1">Psychological Engine Accuracy</span>
+            <span className="text-xl font-black text-white">{Math.round(adminStats.accuracy * 100)}% (Active)</span>
+          </div>
+
+          <button
+            onClick={() => alert("Retraining initiated with 14,250 verified vectors...")}
+            className="relative w-full py-4 bg-white/[0.02] border border-white/10 hover:border-blue-500/50 hover:bg-blue-500/10 rounded-xl transition-all group overflow-hidden"
+          >
+            <div className="relative z-10 text-center">
+              <p className="text-sm font-black text-white uppercase tracking-tight mb-1">Retrain PsyShield</p>
+              <p className="text-[9px] font-bold text-slate-500 tracking-widest uppercase">Last retrain: {adminStats.last_retrain}</p>
+            </div>
+          </button>
+
+          <button
+            onClick={() => alert("Dataset baseline updated.")}
+            className="relative w-full py-4 bg-white/[0.02] border border-white/10 hover:border-green-500/50 hover:bg-green-500/10 rounded-xl transition-all group overflow-hidden mt-auto"
+          >
+            <div className="relative z-10 text-center">
+              <p className="text-sm font-black text-white uppercase tracking-tight mb-1">Update Dataset Base</p>
+              <p className="text-[9px] font-bold text-slate-500 tracking-widest uppercase">{adminStats.total_trained_samples || adminStats.total_trained} Core Vectors</p>
+            </div>
+          </button>
+        </div>
+      </Card>
+    </div>
+
+    {/* Logs Panel */}
+    <Card title="Live System Telemetry" className="font-mono text-[10px] p-0 border-white/5 overflow-hidden">
+      <div className="bg-white/[0.02] border-b border-white/5 p-3 flex gap-4">
+        <span className="font-bold text-slate-400 uppercase tracking-widest">Active Runtime Logs</span>
+      </div>
+      <div className="h-[250px] overflow-y-auto space-y-2.5 p-4 bg-black/60 custom-scrollbar">
+        {recentLogs.map((log, i) => (
+          <div key={i} className="flex gap-3">
+            <span className="text-slate-600">{log.time}</span>
+            <span className={`${log.level === 'ERR' ? 'text-red-500' : log.level === 'WARN' ? 'text-amber-500' : 'text-blue-500'} font-bold`}>[{log.level || 'INFO'}]</span>
+            <span className="text-slate-300">[{log.source}] {log.message}</span>
+          </div>
+        ))}
+        {recentLogs.length === 0 && <p className="text-slate-500 uppercase tracking-widest text-center mt-10">Waiting for system events...</p>}
+      </div>
+    </Card>
+  </div>
+);
+
+const UserAwarenessView = ({ userAwareness }) => (
+  <div className="flex flex-col gap-8 animate-slide-up">
+    <div className="flex justify-between items-center">
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-tight text-white mb-1">USER AWARENESS MODULE</h2>
+        <p className="text-[10px] font-bold text-slate-500 tracking-widest uppercase">Personalized risk profiling and training</p>
+      </div>
+    </div>
+
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 2fr', gap: '2rem' }}>
+      {/* Awareness Score */}
+      <Card title="Awareness Score" className="flex flex-col items-center justify-center glow-blue">
+        <div className="relative w-48 h-48 mb-6 mt-4">
+          <svg viewBox="0 0 36 36" className="w-full h-full rotate-[-90deg]">
+            <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="3" />
+            <circle cx="18" cy="18" r="16" fill="none" stroke="var(--accent-blue)" strokeWidth="3" strokeDasharray={`${userAwareness.awareness_score}, 100`} strokeLinecap="round" className="drop-shadow-[0_0_15px_rgba(59,130,246,0.6)]" />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-5xl font-black text-white">{userAwareness.awareness_score}</span>
+            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">out of 100</span>
+          </div>
+        </div>
+        <div className="w-full p-4 rounded-xl bg-blue-500/10 border border-blue-500/20 text-center">
+          <p className="text-[10px] font-black tracking-[0.2em] text-blue-500 uppercase mb-1">Status</p>
+          <p className="text-lg font-black text-white uppercase tracking-tight">{userAwareness.behavior_profile}</p>
+        </div>
+      </Card>
+
+      <div className="flex flex-col gap-8">
+        {/* Weakness Analysis */}
+        <Card title="Weakness Analysis">
+          <div className="grid grid-cols-3 gap-6">
+            <div className="bg-white/[0.02] p-6 rounded-xl border border-white/5 hover:border-red-500/30 transition-colors text-center">
+              <p className="text-3xl font-black text-red-500 mb-2">{userAwareness.click_rate}</p>
+              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Click Rate (Live)</p>
+            </div>
+            <div className="bg-white/[0.02] p-6 rounded-xl border border-white/5 hover:border-amber-500/30 transition-colors text-center">
+              <p className="text-2xl font-black text-amber-500 mb-2">{userAwareness.risk_status}</p>
+              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Global Status</p>
+            </div>
+            <div className="bg-white/[0.02] p-6 rounded-xl border border-white/5 hover:border-blue-500/30 transition-colors text-center">
+              <p className="text-3xl font-black text-blue-500 mb-2">{userAwareness.suspicious_links_clicked}</p>
+              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Detections Encountered</p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Training Curriculum */}
+        <Card title="Training Curriculum (Gamified)">
+          <div className="grid grid-cols-2 gap-4">
+            {[
+              { m: 'Spotting Semantic Urgency', t: 'Theory', s: 'Completed', c: 'text-green-500 border-green-500/20 bg-green-500/5' },
+              { m: 'Deconstructing Spoofed TLDs', t: 'Interactive', s: 'Pending', c: 'text-amber-500 border-amber-500/20 bg-amber-500/5 glow-pulse' },
+              { m: 'Phish-Box War Game', t: 'Simulation', s: 'Locked', c: 'text-slate-500 border-white/5 bg-white/[0.01] opacity-60' },
+              { m: 'Reporting Protocols', t: 'Policy', s: 'Locked', c: 'text-slate-500 border-white/5 bg-white/[0.01] opacity-60' }
+            ].map((t, i) => (
+              <div key={i} className={`p-4 border rounded-xl flex flex-col justify-between ${t.c} cursor-pointer hover:bg-white/5 transition-colors`}>
+                <div className="flex justify-between items-start mb-4">
+                  <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded border border-current">{t.t}</span>
+                  <span className="text-[9px] font-bold uppercase tracking-widest">{t.s}</span>
+                </div>
+                <p className="text-sm font-black text-white">{t.m}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  </div>
+);
+
+const ModelInsightsView = ({ result }) => {
+  const modelComparison = result?.model_comparison || {
+    "Logistic Regression": "Pending",
+    "Random Forest": "Pending",
+    "XGBoost": "Pending"
+  };
+
+  return (
+    <div className="flex flex-col gap-8 animate-slide-up">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-extrabold tracking-tight text-white mb-1">MODEL INSIGHTS (XAI)</h2>
+          <p className="text-[10px] font-bold text-slate-500 tracking-widest uppercase">Explainable AI & model introspection</p>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+        <Card title="Live Model Consensus">
+          <div className="space-y-6 pt-4 h-full flex flex-col justify-center">
+            {Object.entries(modelComparison).map(([model, prediction]) => (
+              <div key={model} className="flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/5">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{model}</span>
+                <span className={`text-xs font-black uppercase tracking-widest px-2 py-0.5 rounded border ${prediction === 'Phishing' ? 'text-red-500 border-red-500/20 bg-red-500/10' : 'text-green-500 border-green-500/20 bg-green-500/10'}`}>
+                  {prediction}
+                </span>
+              </div>
+            ))}
+
+            <div className="mt-4 pt-4 border-t border-white/5 text-center">
+              <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Ensemble Confidence Average</span>
+              <p className="text-2xl font-black text-white mt-1">{result ? (result.confidence * 100).toFixed(1) : "--"}%</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card title="Feature Contribution (Macro)">
+          <div className="flex flex-col h-full justify-center">
+            <div className="h-16 w-full rounded-2xl overflow-hidden flex shadow-[0_0_20px_rgba(255,255,255,0.05)] border border-white/10 mb-8">
+              <div className="h-full bg-blue-500 flex items-center justify-center relative group" style={{ width: '78%' }}>
+                <span className="text-white font-black text-xs tracking-widest">TEXT (78%)</span>
+              </div>
+              <div className="h-full bg-red-500 flex items-center justify-center relative group" style={{ width: '12%' }}>
+                <span className="text-white font-black text-[10px] tracking-widest">PSYCH</span>
+              </div>
+              <div className="h-full bg-amber-500 flex items-center justify-center relative group" style={{ width: '10%' }}>
+                <span className="text-white font-black text-[9px] tracking-widest">URL</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-6">
+              <div className="text-center p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                <p className="text-2xl font-black text-blue-500">78%</p>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Text Features</p>
+              </div>
+              <div className="text-center p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+                <p className="text-2xl font-black text-red-500">12%</p>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Psych Signals</p>
+              </div>
+              <div className="text-center p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                <p className="text-2xl font-black text-amber-500">10%</p>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">URL Metrics</p>
+              </div>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 2fr', gap: '2rem' }}>
+        <Card title="Performance Metrics">
+          <div className="flex flex-col gap-6">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-white/[0.02] border border-white/5 p-4 rounded-xl text-center">
+                <p className="text-2xl font-black text-white">0.96</p>
+                <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-1">Precision</p>
+              </div>
+              <div className="bg-white/[0.02] border border-white/5 p-4 rounded-xl text-center">
+                <p className="text-2xl font-black text-white">0.94</p>
+                <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-1">Recall</p>
+              </div>
+            </div>
+            <div className="bg-blue-500/10 border border-blue-500/30 p-4 rounded-xl text-center glow-blue">
+              <p className="text-3xl font-black text-blue-500">0.95</p>
+              <p className="text-[9px] font-bold text-slate-300 uppercase tracking-widest mt-1">F1-Score Total</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card title="Psychological Trigger Impact">
+          <div className="grid grid-cols-2 gap-x-12 gap-y-4 pt-2 h-full flex flex-col justify-center">
+            {Object.entries(result?.psychological_analysis || {
+              "urgency": 0.85, "fear": 0.72, "authority": 0.45, "reward": 0.30, "emotional": 0.15
+            }).map(([label, score], i) => (
+              <div key={i} className="flex items-center gap-4 mb-2">
+                <span className="w-24 text-[10px] font-mono font-bold text-slate-300 text-right truncate uppercase">{label}</span>
+                <div className="flex-1 h-2.5 bg-white/5 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-1000 ${score > 0.5 ? 'bg-red-500 shadow-[0_0_10px_#ef4444]' : 'bg-blue-400'}`}
+                    style={{ width: `${score * 100}%` }}
+                  ></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+export default App;
